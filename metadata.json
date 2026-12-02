@@ -1,0 +1,6 @@
+{
+  "name": "Achievia Education CRM",
+  "description": "Standalone Education CRM for managing student leads, admissions pipelines, follow-ups, campaigns, fees, reports, and counselor teams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
