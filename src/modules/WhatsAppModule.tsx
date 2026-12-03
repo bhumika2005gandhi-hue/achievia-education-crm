@@ -15,7 +15,13 @@ export function WhatsAppModule({ db, notify }: { db: CrmDatabase; notify: (msg: 
     ...db.leads.map((x) => ({ id: `lead-${x.id}`, name: x.studentName, phone: x.phone, course: x.interestedCourse, kind: 'Lead' as const })),
     ...db.students.flatMap((x) => [
       { id: `student-${x.id}`, name: x.name, phone: x.phone, course: x.enrolledCourse, kind: 'Student' as const },
-      ...(x.guardianPhone ? [{ id: `guardian-${x.id}`, name: x.guardianName || `${x.name}'s Guardian`, phone: x.guardianPhone, course: x.enrolledCourse, kind: 'Guardian' as const }] : []),
+      ...(x.guardianPhone ? [{
+        id: `guardian-${x.id}`,
+        name: !x.guardianName || x.guardianName === 'Pending Update' ? `${x.name}'s Guardian (name not updated)` : x.guardianName,
+        phone: x.guardianPhone,
+        course: x.enrolledCourse,
+        kind: 'Guardian' as const,
+      }] : []),
     ]),
   ], [db.leads, db.students]);
   const [contactId, setContactId] = useState(contacts[0]?.id || '');
@@ -48,9 +54,17 @@ export function WhatsAppModule({ db, notify }: { db: CrmDatabase; notify: (msg: 
       <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 max-w-3xl">
         <div className="space-y-2">
           <label className="block text-xs font-semibold text-slate-700">Select student / lead / guardian</label>
-          <select value={contactId} onChange={(e) => { setContactId(e.target.value); setMessage(''); }} className="block w-full min-w-0 h-11 px-4 text-sm leading-5 border border-slate-300 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <select value={contactId} onChange={(e) => { setContactId(e.target.value); setMessage(''); }} className="block w-full min-w-0 min-h-12 px-4 py-3 text-sm leading-6 border border-slate-300 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
             {contacts.length === 0 && <option value="">No contacts available</option>}
-            {contacts.map((x) => <option key={x.id} value={x.id}>{x.name} · {x.kind}</option>)}
+            {db.leads.length > 0 && <optgroup label="LEADS — New enquiries">
+              {contacts.filter((x) => x.kind === 'Lead').map((x) => <option key={x.id} value={x.id}>LEAD  |  {x.name}  |  {x.phone || 'No phone'}</option>)}
+            </optgroup>}
+            {db.students.length > 0 && <optgroup label="STUDENTS — Enrolled students">
+              {contacts.filter((x) => x.kind === 'Student').map((x) => <option key={x.id} value={x.id}>STUDENT  |  {x.name}  |  {x.phone || 'No phone'}</option>)}
+            </optgroup>}
+            {contacts.some((x) => x.kind === 'Guardian') && <optgroup label="GUARDIANS — Parent / guardian contacts">
+              {contacts.filter((x) => x.kind === 'Guardian').map((x) => <option key={x.id} value={x.id}>GUARDIAN  |  {x.name}  |  {x.phone || 'No phone'}</option>)}
+            </optgroup>}
           </select>
         </div>
         {selected && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
