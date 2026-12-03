@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { User } from 'firebase/auth';
 import {
   BarChart3,
@@ -59,6 +60,8 @@ export default function App() {
   const [needsAuth, setNeedsAuth] = useState(true);
   const [googleUser, setGoogleUser] = useState<User | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [cloudUserId, setCloudUserId] = useState<string | null>(null);
+  const [cloudReady, setCloudReady] = useState(false);
 
   useEffect(() => {
     const unsubscribe = initAuth(
@@ -75,12 +78,76 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    async function connectCloudDatabase() {
+      if (!supabase) return;
+      try {
+        let { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        let user = sessionData.session?.user ?? null;
+        if (!user) {
+          const { data, error } = await supabase.auth.signInAnonymously();
+          if (error) throw error;
+          user = data.user;
+        }
+        if (!user) throw new Error('Supabase login did not return a user.');
+        const { data: workspace, error: readError } = await supabase
+          .from('crm_workspace')
+          .select('data')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (readError) throw readError;
+        if (cancelled) return;
+        if (workspace?.data) {
+          setDb(workspace.data as CrmDatabase);
+        } else {
+          let startingData = db;
+          try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) startingData = JSON.parse(saved) as CrmDatabase;
+          } catch {
+            // Keep the current in-memory sample data.
+          }
+          const { error: insertError } = await supabase.from('crm_workspace').upsert({
+            user_id: user.id,
+            data: startingData,
+            updated_at: new Date().toISOString(),
+          });
+          if (insertError) throw insertError;
+          if (cancelled) return;
+          setDb(startingData);
+        }
+        setCloudUserId(user.id);
+        setCloudReady(true);
+      } catch (error) {
+        console.error('Supabase connection failed:', error);
+        if (!cancelled) setCloudReady(false);
+      }
+    }
+    void connectCloudDatabase();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     } catch {
       // Ignore storage quota errors
     }
   }, [db]);
+
+  useEffect(() => {
+    if (!supabase || !cloudReady || !cloudUserId) return;
+    const timer = window.setTimeout(async () => {
+      const { error } = await supabase.from('crm_workspace').upsert({
+        user_id: cloudUserId,
+        data: db,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) console.error('Supabase save failed:', error);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [db, cloudReady, cloudUserId]);
 
   const notify = useCallback(
     (message: string, tone: 'success' | 'info' | 'error' = 'success') => {
@@ -280,10 +347,10 @@ export default function App() {
           {!sidebarCollapsed && (
             <div className="px-3 py-2 rounded-lg bg-navy-800/80 border border-navy-700/80">
               <div className="text-xs font-semibold text-slate-200">
-                {needsAuth ? 'Browser Demo Storage' : 'Drive + Local Storage'}
+                {cloudReady ? 'Supabase Cloud Sync' : isSupabaseConfigured ? 'Connecting to Supabase...' : 'Browser Demo Storage'}
               </div>
               <div className="text-[11px] text-slate-400 mt-0.5 truncate">
-                {needsAuth ? 'Changes saved locally' : googleUser?.email || 'Drive connected'}
+                {cloudReady ? 'Changes sync to cloud' : isSupabaseConfigured ? 'Please wait...' : 'Changes saved locally'}
               </div>
             </div>
           )}
