@@ -11,19 +11,34 @@ const templates = {
 };
 
 export function WhatsAppModule({ db, notify }: { db: CrmDatabase; notify: (msg: string, tone?: 'success' | 'info' | 'error') => void }) {
-  const contacts = useMemo<Contact[]>(() => [
-    ...db.leads.map((x) => ({ id: `lead-${x.id}`, name: x.studentName, phone: x.phone, course: x.interestedCourse, kind: 'Lead' as const })),
-    ...db.students.flatMap((x) => [
-      { id: `student-${x.id}`, name: x.name, phone: x.phone, course: x.enrolledCourse, kind: 'Student' as const },
-      ...(x.guardianPhone ? [{
-        id: `guardian-${x.id}`,
-        name: !x.guardianName || x.guardianName === 'Pending Update' ? `${x.name}'s Guardian (name not updated)` : x.guardianName,
-        phone: x.guardianPhone,
-        course: x.enrolledCourse,
-        kind: 'Guardian' as const,
-      }] : []),
-    ]),
-  ], [db.leads, db.students]);
+  const contacts = useMemo<Contact[]>(() => {
+    const normalizePhone = (phone: string) => (phone || '').replace(/\\D/g, '').replace(/^91(?=\\d{10}$)/, '');
+    const studentContacts: Contact[] = db.students.map((x) => ({
+      id: `student-${x.id}`, name: x.name, phone: x.phone, course: x.enrolledCourse, kind: 'Student',
+    }));
+    const studentPhones = new Set(studentContacts.map((x) => normalizePhone(x.phone)).filter(Boolean));
+
+    // Converted leads already exist as students, so keep them only in the Students group.
+    const leadContacts: Contact[] = db.leads
+      .filter((x) => x.status !== 'Converted' && !studentPhones.has(normalizePhone(x.phone)))
+      .map((x) => ({ id: `lead-${x.id}`, name: x.studentName, phone: x.phone, course: x.interestedCourse, kind: 'Lead' }));
+
+    const usedPhones = new Set([...studentContacts, ...leadContacts].map((x) => normalizePhone(x.phone)).filter(Boolean));
+    const guardianContacts: Contact[] = db.students.flatMap((x) => x.guardianPhone ? [{
+      id: `guardian-${x.id}`,
+      name: !x.guardianName || x.guardianName === 'Pending Update' ? `${x.name}'s Guardian (name not updated)` : x.guardianName,
+      phone: x.guardianPhone,
+      course: x.enrolledCourse,
+      kind: 'Guardian' as const,
+    }] : []).filter((x) => {
+      const phone = normalizePhone(x.phone);
+      if (!phone || usedPhones.has(phone)) return false;
+      usedPhones.add(phone);
+      return true;
+    });
+
+    return [...leadContacts, ...studentContacts, ...guardianContacts];
+  }, [db.leads, db.students]);
   const [contactId, setContactId] = useState(contacts[0]?.id || '');
   const [template, setTemplate] = useState<keyof typeof templates>('Follow-up');
   const selected = contacts.find((x) => x.id === contactId);
