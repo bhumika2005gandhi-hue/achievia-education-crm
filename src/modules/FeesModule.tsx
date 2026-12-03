@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { History, Plus } from 'lucide-react';
+import { FileDown, History, Plus } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 import { EmptyState, Modal, StatusBadge } from '../components/UI';
 import {
   COURSES,
@@ -54,6 +55,106 @@ export function FeesModule({
       .reduce((s, f) => s + Number(f.paidAmount), 0);
     return { total, collected, pending, refunded };
   }, [db.fees]);
+
+  function downloadFeeSummary(fee: FeeRecord) {
+    const student = db.students.find(
+      (s) => s.name.trim().toLowerCase() === fee.studentName.trim().toLowerCase()
+        && s.enrolledCourse.trim().toLowerCase() === fee.course.trim().toLowerCase()
+    ) || db.students.find(
+      (s) => s.name.trim().toLowerCase() === fee.studentName.trim().toLowerCase()
+    );
+    const pending = fee.status === 'Refunded' ? 0 : Math.max(0, fee.totalFees - fee.paidAmount);
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    doc.setFillColor(15, 35, 65);
+    doc.rect(0, 0, pageWidth, 38, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(19);
+    doc.text('ACHIEVIA EDUCATION', 15, 17);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text('STUDENT FEE STATEMENT', 15, 27);
+    doc.setTextColor(35, 45, 60);
+    doc.setFontSize(10);
+    doc.text(`Statement Date: ${formatDate(toLocalYMD(new Date()))}`, pageWidth - 15, 48, { align: 'right' });
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text('Student Details', 15, 58);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    const details = [
+      [`Student Name: ${fee.studentName}`, `Course: ${fee.course}`],
+      [`Student ID: ${student?.studentCode || 'N/A'}`, `Fee Status: ${fee.status}`],
+      [`Student Phone: ${student?.phone || 'N/A'}`, `Email: ${student?.email || 'N/A'}`],
+      [`Guardian Name: ${student?.guardianName || 'N/A'}`, `Guardian Phone: ${student?.guardianPhone || 'N/A'}`],
+    ];
+    let y = 67;
+    details.forEach((line) => {
+      doc.text(line[0], 15, y);
+      doc.text(line[1], pageWidth / 2 + 3, y);
+      y += 9;
+    });
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text('Fee Summary', 15, y + 5);
+    y += 15;
+    const rows = [
+      ['Total Course Fees', formatCurrency(fee.totalFees)],
+      ['Amount Paid', formatCurrency(fee.paidAmount)],
+      ['Pending Balance', formatCurrency(pending)],
+      ['Last Payment Date', fee.lastPaymentDate ? formatDate(fee.lastPaymentDate) : 'Not received'],
+    ];
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    rows.forEach(([label, value], index) => {
+      if (index % 2 === 0) {
+        doc.setFillColor(242, 246, 250);
+        doc.rect(15, y - 5, pageWidth - 30, 9, 'F');
+      }
+      doc.text(label, 18, y);
+      doc.setFont('helvetica', 'bold');
+      doc.text(value, pageWidth - 18, y, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      y += 10;
+    });
+    y += 10;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text('Payment History', 15, y);
+    y += 9;
+    doc.setFontSize(9);
+    doc.text('Date', 15, y);
+    doc.text('Payment Mode', 55, y);
+    doc.text('Reference', 112, y);
+    doc.text('Amount', pageWidth - 15, y, { align: 'right' });
+    y += 3;
+    doc.setDrawColor(190, 200, 210);
+    doc.line(15, y, pageWidth - 15, y);
+    y += 7;
+    doc.setFont('helvetica', 'normal');
+    const payments = fee.payments || [];
+    if (payments.length === 0) {
+      doc.text('No payments recorded.', 15, y);
+    } else {
+      payments.forEach((payment) => {
+        if (y > 265) {
+          doc.addPage();
+          y = 20;
+        }
+        doc.text(formatDate(payment.date), 15, y);
+        doc.text(payment.mode || 'N/A', 55, y);
+        doc.text(payment.reference || 'N/A', 112, y);
+        doc.text(formatCurrency(payment.amount), pageWidth - 15, y, { align: 'right' });
+        y += 8;
+      });
+    }
+    doc.setFontSize(8);
+    doc.setTextColor(110, 120, 130);
+    doc.text('This is a computer-generated fee statement for information purposes.', 15, 285);
+    doc.save(`Achievia-Fee-Summary-${fee.studentName.replace(/[^a-z0-9]/gi, '-')}.pdf`);
+    notify('Fee summary PDF downloaded. You can now share it with the student or guardian.');
+  }
 
   function handleRecordPayment(e: React.FormEvent) {
     e.preventDefault();
@@ -273,6 +374,15 @@ export function FeesModule({
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => downloadFeeSummary(f)}
+                            aria-label={`Download fee summary PDF for ${f.studentName}`}
+                            title="Download fee summary PDF"
+                            className="p-1.5 rounded-md text-teal-700 hover:text-teal-900 hover:bg-teal-50 transition-colors"
+                          >
+                            <FileDown className="w-4 h-4" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => setHistoryModal(f)}
