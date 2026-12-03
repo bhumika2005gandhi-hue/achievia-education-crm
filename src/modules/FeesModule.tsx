@@ -379,9 +379,10 @@ export function FeesModule({
                             onClick={() => downloadFeeSummary(f)}
                             aria-label={`Download fee summary PDF for ${f.studentName}`}
                             title="Download fee summary PDF"
-                            className="p-1.5 rounded-md text-teal-700 hover:text-teal-900 hover:bg-teal-50 transition-colors"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition-colors text-xs font-semibold whitespace-nowrap"
                           >
                             <FileDown className="w-4 h-4" />
+                            Download PDF
                           </button>
                           <button
                             type="button"
