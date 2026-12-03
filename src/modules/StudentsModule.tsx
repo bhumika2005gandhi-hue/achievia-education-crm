@@ -254,34 +254,44 @@ export function StudentsModule({
               <StatusBadge label={profileStudent.admissionStatus} />
             </div>
 
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <span className="text-xs text-slate-400 block">Phone</span>
-                <span className="font-medium tabular-nums">{profileStudent.phone}</span>
+            <div className="rounded-xl border border-slate-200 overflow-hidden">
+              <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200">
+                <h5 className="text-xs font-bold text-slate-700">Student & Guardian Details</h5>
               </div>
-              <div>
-                <span className="text-xs text-slate-400 block">Email</span>
-                <span className="font-medium break-all">{profileStudent.email || '—'}</span>
+              <div className="divide-y divide-slate-100 text-sm">
+                <div className="grid grid-cols-[minmax(110px,0.8fr)_minmax(0,1.2fr)] gap-3 px-4 py-3">
+                  <span className="text-xs text-slate-500">Student Phone</span>
+                  <span className="font-semibold text-slate-800 tabular-nums break-all">{profileStudent.phone || '—'}</span>
+                </div>
+                <div className="grid grid-cols-[minmax(110px,0.8fr)_minmax(0,1.2fr)] gap-3 px-4 py-3">
+                  <span className="text-xs text-slate-500">Email</span>
+                  <span className="font-medium text-slate-800 break-all">{profileStudent.email || '—'}</span>
+                </div>
+                <div className="grid grid-cols-[minmax(110px,0.8fr)_minmax(0,1.2fr)] gap-3 px-4 py-3">
+                  <span className="text-xs text-slate-500">City</span>
+                  <span className="font-medium text-slate-800">{profileStudent.city || '—'}</span>
+                </div>
+                <div className="grid grid-cols-[minmax(110px,0.8fr)_minmax(0,1.2fr)] gap-3 px-4 py-3">
+                  <span className="text-xs text-slate-500">Counselor</span>
+                  <span className="font-medium text-slate-800">{profileStudent.counselor || '—'}</span>
+                </div>
               </div>
-              <div>
-                <span className="text-xs text-slate-400 block">City</span>
-                <span className="font-medium">{profileStudent.city || '—'}</span>
+              <div className="px-4 py-2.5 bg-slate-50 border-y border-slate-200">
+                <h5 className="text-xs font-bold text-slate-700">Guardian Details</h5>
               </div>
-              <div>
-                <span className="text-xs text-slate-400 block">Counselor</span>
-                <span className="font-medium">{profileStudent.counselor}</span>
-              </div>
-              <div>
-                <span className="text-xs text-slate-400 block">Guardian Name</span>
-                <span className="font-medium">{profileStudent.guardianName || '—'}</span>
-              </div>
-              <div>
-                <span className="text-xs text-slate-400 block">Guardian Phone</span>
-                <span className="font-medium tabular-nums">{profileStudent.guardianPhone || '—'}</span>
-              </div>
-              <div>
-                <span className="text-xs text-slate-400 block">Profile Created</span>
-                <span className="font-medium tabular-nums">{formatDate(profileStudent.joinedDate)}</span>
+              <div className="divide-y divide-slate-100 text-sm">
+                <div className="grid grid-cols-[minmax(110px,0.8fr)_minmax(0,1.2fr)] gap-3 px-4 py-3">
+                  <span className="text-xs text-slate-500">Guardian Name</span>
+                  <span className="font-medium text-slate-800 break-words">{profileStudent.guardianName === 'Pending Update' ? 'Not updated yet' : profileStudent.guardianName || '—'}</span>
+                </div>
+                <div className="grid grid-cols-[minmax(110px,0.8fr)_minmax(0,1.2fr)] gap-3 px-4 py-3">
+                  <span className="text-xs text-slate-500">Guardian Phone</span>
+                  <span className="font-semibold text-slate-800 tabular-nums break-all">{profileStudent.guardianPhone || '—'}</span>
+                </div>
+                <div className="grid grid-cols-[minmax(110px,0.8fr)_minmax(0,1.2fr)] gap-3 px-4 py-3">
+                  <span className="text-xs text-slate-500">Profile Created</span>
+                  <span className="font-medium text-slate-800 tabular-nums">{formatDate(profileStudent.joinedDate)}</span>
+                </div>
               </div>
             </div>
 
