@@ -64,6 +64,10 @@ export function FeesModule({
       (s) => s.name.trim().toLowerCase() === fee.studentName.trim().toLowerCase()
     );
     const pending = fee.status === 'Refunded' ? 0 : Math.max(0, fee.totalFees - fee.paidAmount);
+    // jsPDF's built-in Helvetica font may not render the Indian rupee glyph reliably.
+    // Use an ASCII-safe INR label so amounts remain clear in every PDF viewer.
+    const pdfMoney = (amount: number) =>
+      `INR ${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(amount || 0)}`;
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     doc.setFillColor(15, 35, 65);
@@ -100,9 +104,9 @@ export function FeesModule({
     doc.text('Fee Summary', 15, y + 5);
     y += 15;
     const rows = [
-      ['Total Course Fees', formatCurrency(fee.totalFees)],
-      ['Amount Paid', formatCurrency(fee.paidAmount)],
-      ['Pending Balance', formatCurrency(pending)],
+      ['Total Course Fees', pdfMoney(fee.totalFees)],
+      ['Amount Paid', pdfMoney(fee.paidAmount)],
+      ['Pending Balance', pdfMoney(pending)],
       ['Last Payment Date', fee.lastPaymentDate ? formatDate(fee.lastPaymentDate) : 'Not received'],
     ];
     doc.setFont('helvetica', 'normal');
@@ -145,7 +149,7 @@ export function FeesModule({
         doc.text(formatDate(payment.date), 15, y);
         doc.text(payment.mode || 'N/A', 55, y);
         doc.text(payment.reference || 'N/A', 112, y);
-        doc.text(formatCurrency(payment.amount), pageWidth - 15, y, { align: 'right' });
+        doc.text(pdfMoney(payment.amount), pageWidth - 15, y, { align: 'right' });
         y += 8;
       });
     }
