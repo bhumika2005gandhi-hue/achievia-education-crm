@@ -8,7 +8,8 @@ export type ModuleId =
   | 'fees'
   | 'reports'
   | 'documents'
-  | 'users';
+  | 'users'
+  | 'whatsapp';
 
 export type LeadPriority = 'Hot' | 'Warm' | 'Cold';
 
