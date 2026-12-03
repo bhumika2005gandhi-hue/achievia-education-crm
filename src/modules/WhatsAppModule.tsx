@@ -19,8 +19,15 @@ export function WhatsAppModule({ db, notify }: { db: CrmDatabase; notify: (msg: 
     const studentPhones = new Set(studentContacts.map((x) => normalizePhone(x.phone)).filter(Boolean));
 
     // Converted leads already exist as students, so keep them only in the Students group.
+    const seenLeadPhones = new Set<string>();
     const leadContacts: Contact[] = db.leads
-      .filter((x) => x.status !== 'Converted' && !studentPhones.has(normalizePhone(x.phone)))
+      .filter((x) => {
+        const phone = normalizePhone(x.phone);
+        if (x.status === 'Converted' || (phone && studentPhones.has(phone))) return false;
+        if (phone && seenLeadPhones.has(phone)) return false;
+        if (phone) seenLeadPhones.add(phone);
+        return true;
+      })
       .map((x) => ({ id: `lead-${x.id}`, name: x.studentName, phone: x.phone, course: x.interestedCourse, kind: 'Lead' }));
 
     const usedPhones = new Set([...studentContacts, ...leadContacts].map((x) => normalizePhone(x.phone)).filter(Boolean));
