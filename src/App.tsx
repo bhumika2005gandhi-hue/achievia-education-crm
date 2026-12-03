@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   Megaphone,
   Menu,
+  MessageCircle,
   PhoneCall,
   RotateCcw,
   Search,
@@ -32,6 +33,7 @@ import { LeadsModule } from './modules/LeadsModule';
 import { ReportsModule } from './modules/ReportsModule';
 import { StudentsModule } from './modules/StudentsModule';
 import { UsersModule } from './modules/UsersModule';
+import { WhatsAppModule } from './modules/WhatsAppModule';
 import { googleSignIn, initAuth, logout } from './services/googleAuth';
 import { ActivityItem, CrmDatabase, ModuleId } from './types/crm';
 
@@ -239,6 +241,7 @@ export default function App() {
     { id: 'documents', label: 'Drive Documents', icon: HardDrive },
     { id: 'reports', label: 'Reports', icon: BarChart3 },
     { id: 'users', label: 'User Management', icon: ShieldCheck },
+    { id: 'whatsapp', label: 'WhatsApp Messages', icon: MessageCircle },
   ];
 
   const currentNav = navItems.find((n) => n.id === activeModule);
@@ -579,6 +582,9 @@ export default function App() {
               pushActivity={pushActivity}
               globalSearch={globalSearch}
             />
+          )}
+          {activeModule === 'whatsapp' && (
+            <WhatsAppModule db={db} notify={notify} />
           )}
         </main>
       </div>
